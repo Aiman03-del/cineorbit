@@ -14,11 +14,11 @@ const WORD = [
   { ch: "i", cls: "intro-letter-white" },
   { ch: "n", cls: "intro-letter-white" },
   { ch: "e", cls: "intro-letter-white" },
-  { ch: "O", cls: "intro-letter-red" },
-  { ch: "r", cls: "intro-letter-red" },
-  { ch: "b", cls: "intro-letter-red" },
-  { ch: "i", cls: "intro-letter-red" },
-  { ch: "t", cls: "intro-letter-red" },
+  { ch: "O", cls: "intro-letter-gold" },
+  { ch: "r", cls: "intro-letter-gold" },
+  { ch: "b", cls: "intro-letter-gold" },
+  { ch: "i", cls: "intro-letter-gold" },
+  { ch: "t", cls: "intro-letter-gold" },
 ];
 
 /**
@@ -36,6 +36,9 @@ const WORD = [
  *   goes wrong with the animation.
  * - Renders nothing on the server or on first paint, so the homepage
  *   stays server-rendered underneath and SEO is unaffected.
+ * - The drawn SVG mark crossfades into the real CineOrbit icon image
+ *   (public/icon.png) at ~1s, so the animation resolves into the
+ *   actual logo.
  */
 export default function IntroSplash() {
   const [visible, setVisible] = useState(false);
@@ -102,12 +105,12 @@ export default function IntroSplash() {
             ry="42"
             transform="rotate(-24 120 120)"
             fill="none"
-            stroke="#f5c518"
+            stroke="#f0a830"
             strokeWidth="5"
             strokeLinecap="round"
             pathLength={100}
           />
-          {/* Second ribbon — a red arc segment sweeping in behind it */}
+          {/* Second ribbon — a gold arc segment sweeping in behind it */}
           <ellipse
             className="intro-ring-arc"
             cx="120"
@@ -116,7 +119,7 @@ export default function IntroSplash() {
             ry="42"
             transform="rotate(-24 120 120)"
             fill="none"
-            stroke="#e50914"
+            stroke="#c07f1d"
             strokeWidth="5"
             strokeLinecap="round"
             pathLength={100}
@@ -126,7 +129,7 @@ export default function IntroSplash() {
             className="intro-c-stroke"
             d="M 156 77 A 56 56 0 1 0 156 163"
             fill="none"
-            stroke="#e50914"
+            stroke="#f8f0e8"
             strokeWidth="11"
             strokeLinecap="round"
             pathLength={100}
@@ -149,9 +152,18 @@ export default function IntroSplash() {
             cx="215"
             cy="78"
             r="6"
-            fill="#f5c518"
+            fill="#f0a830"
           />
         </svg>
+        {/* Real CineOrbit icon — the drawn mark crossfades into it */}
+        <img
+          src="/icon.png"
+          alt=""
+          aria-hidden="true"
+          className="intro-mark-img"
+          width={871}
+          height={585}
+        />
       </div>
 
       <div className="intro-wordmark" aria-hidden="true">

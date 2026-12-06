@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ChevronLeft, ChevronRight, Play, Star } from "lucide-react";
+import { ArrowRight, ChevronLeft, ChevronRight, Play, Star } from "lucide-react";
 
 export interface HeroItem {
   id: number;
@@ -18,126 +18,158 @@ export interface HeroItem {
 }
 
 /**
- * Rotating hero carousel: 3 titles visible on desktop, 1 on mobile.
- * Prev/next arrows + dots, auto-advances every 6s (pauses on hover),
- * wraps around at the ends. Pure CSS widths + a transform track, so it
- * can never push the page wider than the viewport.
+ * Editorial hero — "The Screening Room".
+ *
+ * One big featured title (serif display type, backdrop, synopsis, CTAs)
+ * beside a side stack of the next three picks, instead of a plain
+ * 3-across carousel band. Prev/next arrows + a "01 / 12" counter rotate
+ * the feature; auto-advances every 6s, pauses on hover. Pure CSS widths,
+ * so it can never push the page wider than the viewport.
  */
 export default function HeroCarousel({ items }: { items: HeroItem[] }) {
   const [index, setIndex] = useState(0);
-  const [visible, setVisible] = useState(1);
   const [paused, setPaused] = useState(false);
 
-  useEffect(() => {
-    const mq = window.matchMedia("(min-width: 900px)");
-    const update = () => setVisible(mq.matches ? 3 : 1);
-    update();
-    mq.addEventListener("change", update);
-    return () => mq.removeEventListener("change", update);
-  }, []);
-
-  const maxIndex = Math.max(0, items.length - visible);
-  const safeIndex = Math.min(index, maxIndex);
+  const safeIndex = items.length > 0 ? index % items.length : 0;
 
   useEffect(() => {
-    if (paused || items.length <= visible) return;
+    if (paused || items.length <= 1) return;
     const t = setInterval(() => {
-      setIndex((i) => (i >= maxIndex ? 0 : i + 1));
+      setIndex((i) => (i + 1) % items.length);
     }, 6000);
     return () => clearInterval(t);
-  }, [paused, items.length, visible, maxIndex]);
+  }, [paused, items.length]);
 
   if (items.length === 0) return null;
 
+  const featured = items[safeIndex];
+  // The next three distinct titles after the feature (never the feature
+  // itself, never a duplicate — safe even with a short list).
+  const side = items
+    .map((item, i) => ({ item, i }))
+    .filter(({ i }) => i !== safeIndex)
+    .slice(0, 3);
   const go = (next: number) =>
-    setIndex(next < 0 ? maxIndex : next > maxIndex ? 0 : next);
+    setIndex(((next % items.length) + items.length) % items.length);
 
   return (
     <section
-      className="hero-carousel"
-      aria-label="Trending titles"
+      className="ed-hero"
+      aria-label="Tonight's feature"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
     >
-      <div className="container carousel-head">
-        <h2 className="section-title">Trending Now</h2>
-        <span className="section-sub">Most loved this week &middot; Live from TMDB</span>
-      </div>
       <div className="container">
-        <div className="carousel-viewport">
-          <div
-            className="carousel-track"
-            style={{
-              transform: `translateX(-${safeIndex * (100 / visible)}%)`,
-            }}
-          >
-            {items.map((item) => (
-              <article key={`${item.mediaType}-${item.id}`} className="carousel-slide">
-                <Link href={item.href} className="hero-slide-card">
-                  {item.backdrop ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={item.backdrop}
-                      alt=""
-                      className="hero-slide-img"
-                      loading="lazy"
-                    />
-                  ) : (
-                    <div className="hero-slide-img hero-slide-empty" aria-hidden />
-                  )}
-                  <div className="hero-slide-overlay">
-                    {item.badge && (
-                      <span className="slide-badge">{item.badge}</span>
-                    )}
-                    <h3 className="hero-slide-title">{item.title}</h3>
-                    <div className="hero-slide-meta">
-                      <span className="star">
-                        <Star size={13} fill="currentColor" />{" "}
-                        {item.rating > 0 ? item.rating.toFixed(1) : "—"}
-                      </span>
-                      {item.year > 0 && <span>{item.year}</span>}
-                      <span>{item.mediaType === "tv" ? "TV Show" : "Movie"}</span>
-                    </div>
-                    <p className="hero-slide-overview">{item.overview}</p>
-                    <span className="hero-slide-cta">
-                      <Play size={14} fill="currentColor" /> Watch Trailer
-                    </span>
-                  </div>
-                </Link>
-              </article>
-            ))}
+        <div className="ed-hero-head">
+          <div>
+            <span className="ed-kicker">The Screening Room</span>
+            <h2 className="display-title">Tonight&rsquo;s Feature</h2>
+          </div>
+          <div className="ed-hero-controls">
+            <span className="ed-counter" aria-live="polite">
+              {String(safeIndex + 1).padStart(2, "0")}
+              <span className="ed-counter-sep"> / </span>
+              {String(items.length).padStart(2, "0")}
+            </span>
+            <button
+              type="button"
+              className="carousel-btn"
+              onClick={() => go(safeIndex - 1)}
+              aria-label="Previous feature"
+            >
+              <ChevronLeft size={20} />
+            </button>
+            <button
+              type="button"
+              className="carousel-btn"
+              onClick={() => go(safeIndex + 1)}
+              aria-label="Next feature"
+            >
+              <ChevronRight size={20} />
+            </button>
           </div>
         </div>
-        <div className="carousel-controls">
-          <button
-            type="button"
-            className="carousel-btn"
-            onClick={() => go(safeIndex - 1)}
-            aria-label="Previous titles"
-          >
-            <ChevronLeft size={20} />
-          </button>
-          <div className="carousel-dots" role="tablist" aria-label="Carousel pages">
-            {Array.from({ length: maxIndex + 1 }, (_, i) => (
-              <button
-                key={i}
-                type="button"
-                role="tab"
-                aria-selected={i === safeIndex}
-                aria-label={`Go to page ${i + 1}`}
-                className={`carousel-dot ${i === safeIndex ? "active" : ""}`}
-                onClick={() => setIndex(i)}
+
+        <div className="ed-hero-grid">
+          <Link href={featured.href} className="ed-feature">
+            {featured.backdrop ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={featured.backdrop}
+                alt=""
+                className="ed-feature-img"
+                loading="eager"
               />
-            ))}
-          </div>
-          <button
-            type="button"
-            className="carousel-btn"
-            onClick={() => go(safeIndex + 1)}
-            aria-label="Next titles"
-          >
-            <ChevronRight size={20} />
-          </button>
+            ) : (
+              <div className="ed-feature-img ed-feature-empty" aria-hidden />
+            )}
+            <div className="ed-feature-overlay">
+              {featured.badge && (
+                <span className="slide-badge">{featured.badge}</span>
+              )}
+              <h3 className="ed-feature-title">{featured.title}</h3>
+              <div className="ed-feature-meta">
+                <span className="star">
+                  <Star size={14} fill="currentColor" />{" "}
+                  {featured.rating > 0 ? featured.rating.toFixed(1) : "—"}
+                </span>
+                {featured.year > 0 && <span>{featured.year}</span>}
+                <span>
+                  {featured.mediaType === "tv" ? "TV Show" : "Movie"}
+                </span>
+              </div>
+              <p className="ed-feature-overview">{featured.overview}</p>
+              <span className="ed-feature-actions">
+                <span className="btn btn-primary">
+                  <Play size={15} fill="currentColor" /> Watch Trailer
+                </span>
+                <span className="ed-feature-details">
+                  Details <ArrowRight size={14} />
+                </span>
+              </span>
+            </div>
+          </Link>
+
+          <aside className="ed-side" aria-label="Also tonight">
+            <h3 className="ed-side-head">Also tonight</h3>
+            <ol className="ed-side-list">
+              {side.map(({ item, i }, n) => (
+                <li key={`${item.mediaType}-${item.id}`}>
+                  <button
+                    type="button"
+                    className="ed-side-row"
+                    onClick={() => go(i)}
+                    aria-label={`Feature ${item.title}`}
+                  >
+                    <span className="ed-side-no">
+                      {String(n + 1).padStart(2, "0")}
+                    </span>
+                    <span className="mini-thumb">
+                      {item.backdrop ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img src={item.backdrop} alt="" loading="lazy" />
+                      ) : (
+                        <span className="mini-thumb-empty" aria-hidden />
+                      )}
+                    </span>
+                    <span className="ed-side-text">
+                      <span className="ed-side-title">{item.title}</span>
+                      <span className="ed-side-meta">
+                        {item.year > 0 && <span>{item.year}</span>}
+                        <span className="star">
+                          <Star size={12} fill="currentColor" />{" "}
+                          {item.rating > 0 ? item.rating.toFixed(1) : "—"}
+                        </span>
+                        <span>
+                          {item.mediaType === "tv" ? "TV" : "Film"}
+                        </span>
+                      </span>
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ol>
+          </aside>
         </div>
       </div>
     </section>

@@ -4,6 +4,8 @@ import PlatformRow from "@/components/PlatformRow";
 import TmdbCard from "@/components/TmdbCard";
 import MovieCard from "@/components/MovieCard";
 import Pagination from "@/components/Pagination";
+import Spotlight from "@/components/Spotlight";
+import TopTen, { type TopTenItem } from "@/components/TopTen";
 import { getCatalogPage, getTrendingAll, tmdbImageUrl } from "@/lib/tmdb";
 import { MOVIES, backdropUrl, getTrending } from "@/data/movies";
 
@@ -20,10 +22,15 @@ function isRecent(date: string): boolean {
 }
 
 /**
- * Server-rendered home: hero carousel (live TMDB trending), "Browse by
- * platform" row, and the "Latest" poster grid (TMDB now playing, 20 per
- * page, numbered pagination). Every TMDB section falls back to the local
- * catalog when TMDB is unreachable — the page never breaks.
+ * Server-rendered home, editorial layout — "The Screening Room":
+ *  01 feature hero (one big title + side stack of 3 picks)
+ *  Tonight's Pick spotlight strip (quote-style)
+ *  02 Browse by Platform
+ *  03 Latest grid (TMDB now playing, 20 per page, numbered pagination)
+ *  04 Top 10 This Week (numbered list)
+ *  05 CineOrbit Picks (horizontal rail with a peek of the next card)
+ * Every TMDB section falls back to the local catalog when TMDB is
+ * unreachable — the page never breaks.
  */
 export default async function HomePage({
   searchParams,
@@ -63,10 +70,37 @@ export default async function HomePage({
           badge: null,
         }));
 
+  // Spotlight: a different title than the hero feature + side stack.
+  const spotlightItem = heroItems[4] ?? heroItems[0] ?? null;
+
+  // Top 10: live trending, or the best-rated local titles when TMDB is down.
+  const topTen: TopTenItem[] =
+    trending.length > 0
+      ? trending.slice(0, 10).map((t, i) => ({
+          rank: i + 1,
+          href: t.media_type === "tv" ? `/tv/${t.id}` : `/movie/${t.id}`,
+          title: t.title,
+          year: t.date ? new Date(t.date).getFullYear() : 0,
+          rating: t.vote_average,
+          kind: t.media_type === "tv" ? "TV Show" : "Movie",
+          posterPath: t.poster_path,
+        }))
+      : [...MOVIES]
+          .sort((a, b) => b.rating - a.rating)
+          .slice(0, 10)
+          .map((m, i) => ({
+            rank: i + 1,
+            href: `/title/${m.slug}`,
+            title: m.title,
+            year: m.year,
+            rating: m.rating,
+            kind: m.language,
+            posterPath: m.posterPath,
+          }));
+
   // Latest grid: TMDB now playing, or the local catalog (paginated).
   const latestFromTmdb = latest.fromTmdb;
   const localPage = MOVIES.slice((page - 1) * 20, page * 20);
-  const latestItems = latestFromTmdb ? latest.items : localPage;
   const totalPages = latestFromTmdb
     ? latest.totalPages
     : Math.max(1, Math.ceil(MOVIES.length / 20));
@@ -75,12 +109,35 @@ export default async function HomePage({
     <>
       <HeroCarousel items={heroItems} />
 
+      <div className="container" aria-hidden="true">
+        <div className="ornament">
+          <span />
+          <i />
+          <span />
+        </div>
+      </div>
+
+      {spotlightItem && (
+        <Spotlight
+          item={{
+            title: spotlightItem.title,
+            year: spotlightItem.year,
+            rating: spotlightItem.rating,
+            overview: spotlightItem.overview,
+            href: spotlightItem.href,
+            mediaType: spotlightItem.mediaType,
+          }}
+        />
+      )}
+
       <PlatformRow />
 
       <section id="latest" className="section">
         <div className="container">
           <div className="section-head">
-            <h2 className="section-title">Latest Videos</h2>
+            <span className="section-no">03</span>
+            <h2 className="section-title">Latest</h2>
+            <span className="section-rule" aria-hidden="true" />
             <span className="section-sub">
               {latestFromTmdb
                 ? "Now playing · Live from TMDB"
@@ -125,10 +182,26 @@ export default async function HomePage({
       <section className="section">
         <div className="container">
           <div className="section-head">
+            <span className="section-no">04</span>
+            <h2 className="section-title">Top 10 This Week</h2>
+            <span className="section-rule" aria-hidden="true" />
+            <span className="section-sub">Most loved right now</span>
+          </div>
+          <TopTen items={topTen} />
+        </div>
+      </section>
+
+      <section className="section">
+        <div className="container">
+          <div className="section-head">
+            <span className="section-no">05</span>
             <h2 className="section-title">CineOrbit Picks</h2>
+            <span className="section-rule" aria-hidden="true" />
             <span className="section-sub">Hand-picked from our catalog</span>
           </div>
-          <div className="movie-grid">
+        </div>
+        <div className="container">
+          <div className="rail">
             {MOVIES.slice(0, 10).map((m, i) => (
               <MovieCard key={m.slug} movie={m} index={i} />
             ))}

@@ -1,33 +1,5 @@
-import {
-  Clapperboard,
-  Film,
-  Flame,
-  MonitorPlay,
-  Play,
-  Sparkles,
-  Tv,
-  Video,
-  Zap,
-  LayoutGrid,
-  type LucideIcon,
-} from "lucide-react";
+import { LayoutGrid } from "lucide-react";
 import { PLATFORMS, type PlatformId } from "@/data/movies";
-
-const PLATFORM_ICONS: Record<PlatformId, LucideIcon> = {
-  netflix: Tv,
-  prime: Play,
-  jiohotstar: Zap,
-  hoichoi: Clapperboard,
-  chorki: Film,
-  bongobd: Video,
-  sonyliv: MonitorPlay,
-  zee5: Sparkles,
-  appletv: Tv,
-  aha: Flame,
-  addatimes: Clapperboard,
-  deepto: MonitorPlay,
-  mxplayer: Play,
-};
 
 export type PlatformFilter = PlatformId | "all";
 
@@ -47,7 +19,6 @@ export default function PlatformChips({ active, onChange }: PlatformChipsProps) 
         <LayoutGrid size={15} /> All Platforms
       </button>
       {PLATFORMS.map((p) => {
-        const Icon = PLATFORM_ICONS[p.id];
         return (
           <button
             key={p.id}
@@ -56,7 +27,6 @@ export default function PlatformChips({ active, onChange }: PlatformChipsProps) 
             onClick={() => onChange(p.id)}
           >
             <span className="chip-dot" style={{ background: p.color }} />
-            <Icon size={15} />
             {p.name}
           </button>
         );

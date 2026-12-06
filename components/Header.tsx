@@ -1,57 +1,67 @@
 import Link from "next/link";
-import { Clapperboard, Drama, Film, Home, Search, Sparkles, Tv } from "lucide-react";
+import { Search } from "lucide-react";
 
+/**
+ * Two-tier masthead, newspaper-style:
+ *  - top row: logo, a prominent centered search pill, "Tonight's Pick" link
+ *  - second row: plain text category links + the day's date
+ * Clearly different from the generic single-row template header.
+ */
 export default function Header() {
+  const today = new Date().toLocaleDateString("en-US", {
+    weekday: "long",
+    month: "long",
+    day: "numeric",
+  });
+
   return (
     <header className="site-header">
-      <div className="container header-inner">
-        <Link href="/" className="logo">
-          <span className="logo-mark">
-            <Clapperboard size={21} strokeWidth={2.2} />
-          </span>
-          Cine<span>Orbit</span>
+      <div className="container header-top">
+        <Link href="/" className="logo" aria-label="CineOrbit — home">
+          <img
+            src="/logo.png"
+            alt="CineOrbit"
+            className="logo-img"
+            width={640}
+            height={140}
+          />
+          <img
+            src="/icon.png"
+            alt="CineOrbit"
+            className="logo-icon"
+            width={256}
+            height={171}
+          />
         </Link>
-        <nav className="nav" aria-label="Browse">
-          <Link href="/">
-            <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
-              <Home size={15} /> <span className="nav-label">Home</span>
-            </span>
-          </Link>
-          <Link href="/browse/movies">
-            <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
-              <Film size={15} /> <span className="nav-label">Movies</span>
-            </span>
-          </Link>
-          <Link href="/browse/tv">
-            <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
-              <Tv size={15} /> <span className="nav-label">TV Shows</span>
-            </span>
-          </Link>
-          <Link href="/browse/anime">
-            <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
-              <Sparkles size={15} /> <span className="nav-label">Anime</span>
-            </span>
-          </Link>
-          <Link href="/browse/drama">
-            <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
-              <Drama size={15} /> <span className="nav-label">Drama</span>
-            </span>
-          </Link>
-        </nav>
         <form
           action="/search"
           method="get"
           role="search"
-          className="header-search"
+          className="header-search header-search--main"
         >
           <Search size={16} />
           <input
             type="search"
             name="q"
-            placeholder="Search movies & shows..."
+            placeholder="Search movies, anime, dramas..."
             aria-label="Search movies and shows"
           />
         </form>
+        <a href="/#spotlight" className="header-pick">
+          Tonight&rsquo;s Pick
+        </a>
+      </div>
+      <div className="header-cats">
+        <div className="container header-cats-inner">
+          <nav className="cat-nav" aria-label="Browse">
+            <Link href="/">Home</Link>
+            <Link href="/browse/movies">Movies</Link>
+            <Link href="/browse/tv">TV Shows</Link>
+            <Link href="/browse/anime">Anime</Link>
+            <Link href="/browse/drama">Drama</Link>
+          </nav>
+          <span className="header-date">{today}</span>
+        </div>
       </div>
     </header>
   );
