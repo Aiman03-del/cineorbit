@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Search } from "lucide-react";
+import WatchlistNavLink from "@/components/WatchlistNavLink";
 
 /**
  * Two-tier masthead, newspaper-style:
@@ -55,10 +56,13 @@ export default function Header() {
         <div className="container header-cats-inner">
           <nav className="cat-nav" aria-label="Browse">
             <Link href="/">Home</Link>
+            <Link href="/new">New</Link>
             <Link href="/browse/movies">Movies</Link>
             <Link href="/browse/tv">TV Shows</Link>
             <Link href="/browse/anime">Anime</Link>
             <Link href="/browse/drama">Drama</Link>
+            <Link href="/blog">Journal</Link>
+            <WatchlistNavLink />
           </nav>
           <span className="header-date">{today}</span>
         </div>

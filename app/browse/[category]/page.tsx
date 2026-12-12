@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import TmdbCard from "@/components/TmdbCard";
-import MovieCard from "@/components/MovieCard";
+import CatalogFilter from "@/components/CatalogFilter";
 import Pagination from "@/components/Pagination";
 import { getCatalogPage, type CatalogKind } from "@/lib/tmdb";
 import { MOVIES } from "@/data/movies";
@@ -49,6 +48,7 @@ export async function generateMetadata({
   return {
     title: `${cat.title} — CineOrbit`,
     description: `Browse ${cat.title.toLowerCase()} on CineOrbit — official trailers and where to watch legally.`,
+    alternates: { canonical: `/browse/${params.category}` },
   };
 }
 
@@ -98,37 +98,16 @@ export default async function BrowsePage({
           </span>
         </div>
 
-        {fromTmdb ? (
-          <>
-            <div className="movie-grid">
-              {result.items.map((t, i) => (
-                <TmdbCard
-                  key={`${t.media_type}-${t.id}`}
-                  title={t}
-                  index={i}
-                />
-              ))}
-            </div>
-            <Pagination
-              page={page}
-              totalPages={result.totalPages}
-              basePath={`/browse/${params.category}`}
-            />
-          </>
-        ) : (
-          <>
-            <div className="movie-grid">
-              {local.items.map((m, i) => (
-                <MovieCard key={m.slug} movie={m} index={i} />
-              ))}
-            </div>
-            <Pagination
-              page={page}
-              totalPages={local.totalPages}
-              basePath={`/browse/${params.category}`}
-            />
-          </>
-        )}
+        <CatalogFilter
+          tmdbItems={result.items}
+          localItems={local.items}
+          fromTmdb={fromTmdb}
+        />
+        <Pagination
+          page={page}
+          totalPages={fromTmdb ? result.totalPages : local.totalPages}
+          basePath={`/browse/${params.category}`}
+        />
       </div>
     </section>
   );

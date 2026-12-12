@@ -7,11 +7,16 @@ import {
   getMovieBySlug,
   getPlatform,
   getRelated,
+  posterUrl,
   type Movie,
 } from "@/data/movies";
 import { enrichLocalMovie, tmdbImageUrl } from "@/lib/tmdb";
+import { buildMovieJsonLd } from "@/lib/jsonld";
+import { SITE_URL } from "@/lib/site";
 import MovieCard from "@/components/MovieCard";
 import PosterImage from "@/components/PosterImage";
+import ShareButtons from "@/components/ShareButtons";
+import WatchlistButton from "@/components/WatchlistButton";
 
 export function generateStaticParams() {
   return MOVIES.map((m) => ({ slug: m.slug }));
@@ -24,9 +29,24 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const movie = getMovieBySlug(params.slug);
   if (!movie) return { title: "Title not found — CineOrbit" };
+  const poster = posterUrl(movie);
   return {
-    title: `${movie.title} (${movie.year}) — CineOrbit`,
-    description: movie.synopsis,
+    title: `${movie.title} (${movie.year}) — Watch Trailer & Where to Stream | CineOrbit`,
+    description: `${movie.title} (${movie.year}, ${movie.language}) — ${movie.synopsis} Watch the official trailer and find where to stream it legally on CineOrbit.`,
+    alternates: { canonical: `/title/${movie.slug}` },
+    openGraph: {
+      title: `${movie.title} (${movie.year}) — CineOrbit`,
+      description: movie.synopsis,
+      type: "video.movie",
+      url: `${SITE_URL}/title/${movie.slug}`,
+      images: poster ? [{ url: poster, alt: `${movie.title} poster` }] : [],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: `${movie.title} (${movie.year}) — CineOrbit`,
+      description: movie.synopsis,
+      images: poster ? [poster] : [],
+    },
   };
 }
 
@@ -57,8 +77,23 @@ export default async function TitlePage({
   const platform = getPlatform(movie.platform);
   const related = getRelated(movie, 4);
 
+  const poster = posterUrl(effective);
+  const jsonLd = buildMovieJsonLd({
+    name: effective.title,
+    description: effective.synopsis,
+    url: `${SITE_URL}/title/${effective.slug}`,
+    image: poster ?? undefined,
+    year: effective.year,
+    genres: effective.genres,
+    rating: effective.rating,
+  });
+
   return (
     <div className="detail">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
       <div className="detail-hero">
         {backdrop && (
           <div
@@ -75,10 +110,12 @@ export default async function TitlePage({
           <div className="detail-info fade-up" style={{ animationDelay: "90ms" }}>
             <h1 className="detail-title">{effective.title}</h1>
             <div className="detail-meta">
-              <span className="star">
-                <Star size={15} fill="currentColor" />{" "}
-                {effective.rating.toFixed(1)}
-              </span>
+              {effective.rating > 0 && (
+                <span className="star">
+                  <Star size={15} fill="currentColor" />{" "}
+                  {effective.rating.toFixed(1)}
+                </span>
+              )}
               <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
                 <Calendar size={14} /> {effective.year}
               </span>
@@ -98,12 +135,28 @@ export default async function TitlePage({
                 <Play size={17} fill="currentColor" /> Watch on {platform.name}
                 <ExternalLink size={15} />
               </a>
+              <WatchlistButton
+                item={{
+                  kind: "local",
+                  id: effective.slug,
+                  title: effective.title,
+                  year: effective.year,
+                  posterPath: effective.posterPath,
+                  rating: effective.rating,
+                  language: effective.language,
+                }}
+              />
             </div>
             <p className="watch-note">
               <ShieldCheck size={15} />
               Official streaming link only — CineOrbit never links to pirated copies.
               {effective.tmdbId ? " Details via TMDB." : ""}
             </p>
+            <ShareButtons
+              title={`${effective.title} (${effective.year})`}
+              url={`${SITE_URL}/title/${effective.slug}`}
+              text={`Watch the trailer for ${effective.title} (${effective.year})`}
+            />
           </div>
         </div>
       </div>

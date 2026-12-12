@@ -63,7 +63,7 @@ export default function HeroCarousel({ items }: { items: HeroItem[] }) {
         <div className="ed-hero-head">
           <div>
             <span className="ed-kicker">The Screening Room</span>
-            <h2 className="display-title">Tonight&rsquo;s Feature</h2>
+            <h1 className="display-title">Tonight&rsquo;s Feature</h1>
           </div>
           <div className="ed-hero-controls">
             <span className="ed-counter" aria-live="polite">
@@ -96,7 +96,7 @@ export default function HeroCarousel({ items }: { items: HeroItem[] }) {
               // eslint-disable-next-line @next/next/no-img-element
               <img
                 src={featured.backdrop}
-                alt=""
+                alt={`${featured.title} backdrop`}
                 className="ed-feature-img"
                 loading="eager"
               />

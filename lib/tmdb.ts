@@ -25,6 +25,7 @@ export interface TmdbMovie {
   poster_path: string | null;
   backdrop_path: string | null;
   vote_average: number;
+  vote_count?: number;
   overview: string;
   genre_ids: number[];
   original_language: string;
@@ -121,10 +122,31 @@ export interface TmdbProvider {
   logo_path?: string | null;
 }
 
+export interface TmdbCastMember {
+  id: number;
+  name: string;
+  character?: string;
+  profile_path: string | null;
+  order?: number;
+}
+
+export interface TmdbCrewMember {
+  id: number;
+  name: string;
+  job: string;
+  profile_path?: string | null;
+}
+
+export interface TmdbCredits {
+  cast?: TmdbCastMember[];
+  crew?: TmdbCrewMember[];
+}
+
 export interface TmdbMovieDetails extends TmdbMovie {
   genres: { id: number; name: string }[];
   runtime: number | null;
   videos?: { results: TmdbVideo[] };
+  credits?: TmdbCredits;
   "watch/providers"?: {
     results?: Record<
       string,
@@ -141,6 +163,7 @@ export interface TmdbTvDetails {
   poster_path: string | null;
   backdrop_path: string | null;
   vote_average: number;
+  vote_count?: number;
   overview: string;
   original_language: string;
   genres: { id: number; name: string }[];
@@ -148,6 +171,7 @@ export interface TmdbTvDetails {
   number_of_episodes: number | null;
   episode_run_time: number[];
   videos?: { results: TmdbVideo[] };
+  credits?: TmdbCredits;
   "watch/providers"?: {
     results?: Record<
       string,
@@ -253,6 +277,17 @@ export async function getNowPlaying(
     ...data,
     results: data.results.map((m) => toTitle(m, "movie")),
   };
+}
+
+/** TV shows airing today — the "New" page. Empty list when TMDB is down. */
+export async function getAiringTodayTv(
+  page = 1,
+): Promise<TmdbPaged<TmdbTitle>> {
+  const data = await tmdbFetch<TmdbPaged<TmdbTv>>("/tv/airing_today", {
+    page: String(page),
+  });
+  if (!data) return { results: [], page, total_pages: 0, total_results: 0 };
+  return { ...data, results: data.results.map(tvToTitle) };
 }
 
 /** Popular movies, 20 per TMDB page. */
@@ -474,7 +509,7 @@ export async function getMovieDetails(
 ): Promise<TmdbMovieDetails | null> {
   if (!Number.isFinite(id)) return null;
   return tmdbFetch<TmdbMovieDetails>(`/movie/${id}`, {
-    append_to_response: "videos,watch/providers",
+    append_to_response: "videos,watch/providers,credits",
   });
 }
 
@@ -484,7 +519,7 @@ export async function getTvDetails(
 ): Promise<TmdbTvDetails | null> {
   if (!Number.isFinite(id)) return null;
   return tmdbFetch<TmdbTvDetails>(`/tv/${id}`, {
-    append_to_response: "videos,watch/providers",
+    append_to_response: "videos,watch/providers,credits",
   });
 }
 
@@ -540,9 +575,98 @@ export async function enrichLocalMovie(movie: {
 
 export function tmdbImageUrl(
   path: string | null,
-  size: "w500" | "w780" | "original" = "w500",
+  size: "w185" | "w500" | "w780" | "original" = "w500",
 ): string | null {
   return path ? `${TMDB_IMAGE_BASE}/${size}${path}` : null;
+}
+
+/* ---------------- People ---------------- */
+
+export interface TmdbPerson {
+  id: number;
+  name: string;
+  biography: string;
+  birthday: string | null;
+  place_of_birth: string | null;
+  profile_path: string | null;
+  known_for_department: string;
+  popularity: number;
+}
+
+export interface TmdbPersonCredit {
+  id: number;
+  media_type: "movie" | "tv";
+  title?: string;
+  name?: string;
+  poster_path: string | null;
+  backdrop_path?: string | null;
+  vote_average: number;
+  overview?: string;
+  genre_ids?: number[];
+  original_language?: string;
+  popularity?: number;
+  release_date?: string;
+  first_air_date?: string;
+  character?: string;
+  job?: string;
+}
+
+export interface TmdbPersonDetails {
+  person: TmdbPerson;
+  /** Top combined credits as catalog titles, most popular first. */
+  titles: TmdbTitle[];
+}
+
+/**
+ * A person plus their best-known work, via GET /person/{id} with
+ * combined_credits. Only facts TMDB returns are used — nothing is
+ * invented. Null when TMDB is unreachable or the id is unknown.
+ */
+export async function getPersonDetails(
+  id: number,
+): Promise<TmdbPersonDetails | null> {
+  if (!Number.isFinite(id)) return null;
+  const data = await tmdbFetch<
+    TmdbPerson & {
+      combined_credits?: {
+        cast?: TmdbPersonCredit[];
+        crew?: TmdbPersonCredit[];
+      };
+    }
+  >(`/person/${id}`, { append_to_response: "combined_credits" });
+  if (!data) return null;
+
+  const seen = new Set<string>();
+  const credits = [
+    ...(data.combined_credits?.cast ?? []),
+    ...(data.combined_credits?.crew ?? []),
+  ]
+    .filter((c) => {
+      if (c.media_type !== "movie" && c.media_type !== "tv") return false;
+      const k = `${c.media_type}:${c.id}`;
+      if (seen.has(k)) return false;
+      seen.add(k);
+      return true;
+    })
+    .sort((a, b) => (b.popularity ?? 0) - (a.popularity ?? 0))
+    .slice(0, 12);
+
+  const titles: TmdbTitle[] = credits.map((c) => ({
+    id: c.id,
+    media_type: c.media_type,
+    title: c.media_type === "tv" ? (c.name ?? "") : (c.title ?? ""),
+    date: c.media_type === "tv" ? (c.first_air_date ?? "") : (c.release_date ?? ""),
+    poster_path: c.poster_path,
+    backdrop_path: c.backdrop_path ?? null,
+    vote_average: c.vote_average,
+    overview: c.overview ?? "",
+    genre_ids: c.genre_ids ?? [],
+    original_language: c.original_language ?? "en",
+    popularity: c.popularity ?? 0,
+  }));
+
+  const { combined_credits: _cc, ...person } = data;
+  return { person, titles };
 }
 
 /* ---------------- Watch providers ---------------- */

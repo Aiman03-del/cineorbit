@@ -2,9 +2,14 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Calendar, Clock, ExternalLink, Globe, Play, ShieldCheck, Star } from "lucide-react";
 import { getMovieDetails, pickTrailerKey, tmdbImageUrl } from "@/lib/tmdb";
+import { buildMovieJsonLd } from "@/lib/jsonld";
+import { SITE_URL } from "@/lib/site";
 import { MOVIES, getPlatform, type PlatformId } from "@/data/movies";
 import MovieCard from "@/components/MovieCard";
 import PosterImage from "@/components/PosterImage";
+import ShareButtons from "@/components/ShareButtons";
+import WatchlistButton from "@/components/WatchlistButton";
+import CastStrip from "@/components/CastStrip";
 
 /** TMDB watch-provider names -> our known platforms. */
 const PROVIDER_MAP: Record<string, PlatformId> = {
@@ -38,9 +43,27 @@ export async function generateMetadata({
   const year = details.release_date
     ? new Date(details.release_date).getFullYear()
     : "";
+  const poster = tmdbImageUrl(details.poster_path, "w500");
+  const genreNames = details.genres.map((g) => g.name).join(", ");
   return {
-    title: `${details.title}${year ? ` (${year})` : ""} — CineOrbit`,
-    description: details.overview,
+    title: `${details.title}${year ? ` (${year})` : ""} — Watch Trailer & Where to Stream | CineOrbit`,
+    description: details.overview
+      ? `${details.title}${year ? ` (${year})` : ""}${genreNames ? ` — ${genreNames}` : ""}. ${details.overview} Watch the official trailer and find where to stream it legally on CineOrbit.`
+      : `${details.title} — watch the official trailer and find where to stream it legally on CineOrbit.`,
+    alternates: { canonical: `/movie/${details.id}` },
+    openGraph: {
+      title: `${details.title}${year ? ` (${year})` : ""} — CineOrbit`,
+      description: details.overview,
+      type: "video.movie",
+      url: `${SITE_URL}/movie/${details.id}`,
+      images: poster ? [{ url: poster, alt: `${details.title} poster` }] : [],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: `${details.title}${year ? ` (${year})` : ""} — CineOrbit`,
+      description: details.overview,
+      images: poster ? [poster] : [],
+    },
   };
 }
 
@@ -84,8 +107,30 @@ export default async function TmdbTitlePage({
     m.genres.some((g) => genres.includes(g)),
   ).slice(0, 4);
 
+  const director =
+    details.credits?.crew?.find((c) => c.job === "Director")?.name ?? null;
+  const actors = (details.credits?.cast ?? [])
+    .slice(0, 5)
+    .map((c) => c.name);
+  const jsonLd = buildMovieJsonLd({
+    name: details.title,
+    description: details.overview,
+    url: `${SITE_URL}/movie/${details.id}`,
+    image: tmdbImageUrl(details.poster_path, "w500"),
+    year: year || undefined,
+    genres,
+    rating: details.vote_average,
+    ratingCount: details.vote_count,
+    director,
+    actors,
+  });
+
   return (
     <div className="detail">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
       <div className="detail-hero">
         {backdrop && (
           <div
@@ -111,10 +156,12 @@ export default async function TmdbTitlePage({
           <div className="detail-info fade-up" style={{ animationDelay: "90ms" }}>
             <h1 className="detail-title">{details.title}</h1>
             <div className="detail-meta">
-              <span className="star">
-                <Star size={15} fill="currentColor" />{" "}
-                {details.vote_average.toFixed(1)}
-              </span>
+              {details.vote_average > 0 && (
+                <span className="star">
+                  <Star size={15} fill="currentColor" />{" "}
+                  {details.vote_average.toFixed(1)}
+                </span>
+              )}
               <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
                 <Calendar size={14} /> {year}
               </span>
@@ -139,12 +186,28 @@ export default async function TmdbTitlePage({
                 <Play size={17} fill="currentColor" /> {watchLabel}
                 <ExternalLink size={15} />
               </a>
+              <WatchlistButton
+                item={{
+                  kind: "movie",
+                  id: String(details.id),
+                  title: details.title,
+                  year,
+                  posterPath: details.poster_path,
+                  rating: details.vote_average,
+                  language,
+                }}
+              />
             </div>
             <p className="watch-note">
               <ShieldCheck size={15} />
               Official streaming link only — CineOrbit never links to pirated copies.
               {" Details via TMDB."}
             </p>
+            <ShareButtons
+              title={`${details.title}${year ? ` (${year})` : ""}`}
+              url={`${SITE_URL}/movie/${details.id}`}
+              text={`Watch the trailer for ${details.title}${year ? ` (${year})` : ""}`}
+            />
           </div>
         </div>
       </div>
@@ -187,6 +250,11 @@ export default async function TmdbTitlePage({
             </div>
           </section>
         )}
+
+        <CastStrip
+          cast={details.credits?.cast ?? []}
+          crew={details.credits?.crew ?? []}
+        />
       </div>
     </div>
   );

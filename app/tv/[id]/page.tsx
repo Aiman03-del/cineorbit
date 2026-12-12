@@ -2,9 +2,14 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Calendar, Clock, ExternalLink, Globe, Layers, Play, ShieldCheck, Star } from "lucide-react";
 import { getTvDetails, pickTrailerKeyFromVideos, tmdbImageUrl } from "@/lib/tmdb";
+import { buildTvJsonLd } from "@/lib/jsonld";
+import { SITE_URL } from "@/lib/site";
 import { MOVIES, getPlatform, type PlatformId } from "@/data/movies";
 import MovieCard from "@/components/MovieCard";
 import PosterImage from "@/components/PosterImage";
+import ShareButtons from "@/components/ShareButtons";
+import WatchlistButton from "@/components/WatchlistButton";
+import CastStrip from "@/components/CastStrip";
 
 /** TMDB watch-provider names -> our known platforms. */
 const PROVIDER_MAP: Record<string, PlatformId> = {
@@ -38,9 +43,27 @@ export async function generateMetadata({
   const year = details.first_air_date
     ? new Date(details.first_air_date).getFullYear()
     : "";
+  const poster = tmdbImageUrl(details.poster_path, "w500");
+  const genreNames = details.genres.map((g) => g.name).join(", ");
   return {
-    title: `${details.name}${year ? ` (${year})` : ""} — CineOrbit`,
-    description: details.overview,
+    title: `${details.name}${year ? ` (${year})` : ""} — Watch Trailer & Where to Stream | CineOrbit`,
+    description: details.overview
+      ? `${details.name}${year ? ` (${year})` : ""}${genreNames ? ` — ${genreNames}` : ""}. ${details.overview} Watch the official trailer and find where to stream it legally on CineOrbit.`
+      : `${details.name} — watch the official trailer and find where to stream it legally on CineOrbit.`,
+    alternates: { canonical: `/tv/${details.id}` },
+    openGraph: {
+      title: `${details.name}${year ? ` (${year})` : ""} — CineOrbit`,
+      description: details.overview,
+      type: "video.tv_show",
+      url: `${SITE_URL}/tv/${details.id}`,
+      images: poster ? [{ url: poster, alt: `${details.name} poster` }] : [],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: `${details.name}${year ? ` (${year})` : ""} — CineOrbit`,
+      description: details.overview,
+      images: poster ? [poster] : [],
+    },
   };
 }
 
@@ -97,8 +120,32 @@ export default async function TvTitlePage({
     m.genres.some((g) => genres.includes(g)),
   ).slice(0, 4);
 
+  const director =
+    details.credits?.crew?.find((c) => c.job === "Director")?.name ?? null;
+  const actors = (details.credits?.cast ?? [])
+    .slice(0, 5)
+    .map((c) => c.name);
+  const jsonLd = buildTvJsonLd({
+    name: details.name,
+    description: details.overview,
+    url: `${SITE_URL}/tv/${details.id}`,
+    image: tmdbImageUrl(details.poster_path, "w500"),
+    year: year || undefined,
+    genres,
+    rating: details.vote_average,
+    ratingCount: details.vote_count,
+    director,
+    actors,
+    seasons: details.number_of_seasons,
+    episodes: details.number_of_episodes,
+  });
+
   return (
     <div className="detail">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
       <div className="detail-hero">
         {backdrop && (
           <div
@@ -124,12 +171,12 @@ export default async function TvTitlePage({
           <div className="detail-info fade-up" style={{ animationDelay: "90ms" }}>
             <h1 className="detail-title">{details.name}</h1>
             <div className="detail-meta">
-              <span className="star">
-                <Star size={15} fill="currentColor" />{" "}
-                {details.vote_average > 0
-                  ? details.vote_average.toFixed(1)
-                  : "—"}
-              </span>
+              {details.vote_average > 0 && (
+                <span className="star">
+                  <Star size={15} fill="currentColor" />{" "}
+                  {details.vote_average.toFixed(1)}
+                </span>
+              )}
               <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
                 <Calendar size={14} /> {year || "—"}
               </span>
@@ -159,12 +206,28 @@ export default async function TvTitlePage({
                 <Play size={17} fill="currentColor" /> {watchLabel}
                 <ExternalLink size={15} />
               </a>
+              <WatchlistButton
+                item={{
+                  kind: "tv",
+                  id: String(details.id),
+                  title: details.name,
+                  year,
+                  posterPath: details.poster_path,
+                  rating: details.vote_average,
+                  language,
+                }}
+              />
             </div>
             <p className="watch-note">
               <ShieldCheck size={15} />
               Official streaming link only — CineOrbit never links to pirated copies.
               {" Details via TMDB."}
             </p>
+            <ShareButtons
+              title={`${details.name}${year ? ` (${year})` : ""}`}
+              url={`${SITE_URL}/tv/${details.id}`}
+              text={`Watch the trailer for ${details.name}${year ? ` (${year})` : ""}`}
+            />
           </div>
         </div>
       </div>
@@ -207,6 +270,11 @@ export default async function TvTitlePage({
             </div>
           </section>
         )}
+
+        <CastStrip
+          cast={details.credits?.cast ?? []}
+          crew={details.credits?.crew ?? []}
+        />
       </div>
     </div>
   );

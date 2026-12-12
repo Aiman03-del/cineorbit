@@ -25,6 +25,7 @@ export async function generateMetadata({
   return {
     title: `Watch on ${platform.name} — CineOrbit`,
     description: `Find movies and shows streaming on ${platform.name} — official trailers and legal where-to-watch links.`,
+    alternates: { canonical: `/platform/${platform.id}` },
   };
 }
 

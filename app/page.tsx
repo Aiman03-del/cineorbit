@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { Search } from "lucide-react";
 import HeroCarousel, { type HeroItem } from "@/components/HeroCarousel";
 import PlatformRow from "@/components/PlatformRow";
@@ -8,11 +9,35 @@ import Spotlight from "@/components/Spotlight";
 import TopTen, { type TopTenItem } from "@/components/TopTen";
 import { getCatalogPage, getTrendingAll, tmdbImageUrl } from "@/lib/tmdb";
 import { MOVIES, backdropUrl, getTrending } from "@/data/movies";
+import { SITE_URL } from "@/lib/site";
 
 function clampPage(raw: string | string[] | undefined): number {
   const n = parseInt(Array.isArray(raw) ? raw[0] : (raw ?? "1"), 10);
   return Number.isFinite(n) && n > 0 ? n : 1;
 }
+
+export const metadata: Metadata = {
+  title: "CineOrbit — Find Movies, Anime & Dramas to Watch",
+  description:
+    "Discover trending movies, anime and dramas — watch official trailers and find where to stream them legally on Netflix, Prime Video, Hoichoi, Chorki and more.",
+  alternates: { canonical: "/" },
+  openGraph: {
+    title: "CineOrbit — Find Movies, Anime & Dramas to Watch",
+    description:
+      "Trending movies, anime and dramas — official trailers and legal where-to-watch links.",
+    url: SITE_URL + "/",
+    siteName: "CineOrbit",
+    type: "website",
+    images: [
+      {
+        url: "/og.png",
+        width: 800,
+        height: 420,
+        alt: "CineOrbit — Find Movies, Anime & Dramas to Watch",
+      },
+    ],
+  },
+};
 
 function isRecent(date: string): boolean {
   if (!date) return false;

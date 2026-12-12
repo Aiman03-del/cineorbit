@@ -17,6 +17,8 @@ export async function generateMetadata({
     description: q
       ? `Search results for "${q}" on CineOrbit.`
       : "Search movies, anime and dramas on CineOrbit.",
+    alternates: { canonical: "/search" },
+    robots: { index: false, follow: true },
   };
 }
 

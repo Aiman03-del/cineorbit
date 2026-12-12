@@ -1,15 +1,20 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
+import Link from "next/link";
+import Script from "next/script";
 import "./globals.css";
 import Header from "@/components/Header";
 import IntroSplash from "@/components/IntroSplash";
-
-const SITE_URL = "https://cineorbit-aiman-uddins-projects.vercel.app";
+import { SITE_URL } from "@/lib/site";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
+  verification: {
+    google: "NRbOvLcr4B-AFUbVTvXn1vcSLae3s6NClXbNUHFL4ZY",
+  },
   title: "CineOrbit — Find Movies, Anime & Dramas to Watch",
   description:
     "CineOrbit helps you discover movies, anime and dramas — watch official trailers and find where to stream them legally on Netflix, Prime Video, Hoichoi, Chorki and more.",
+  robots: { index: true, follow: true },
   icons: {
     icon: "/favicon.ico",
     apple: "/apple-touch-icon.png",
@@ -20,12 +25,13 @@ export const metadata: Metadata = {
       "Discover movies, anime and dramas — watch official trailers and find where to stream them legally.",
     url: SITE_URL + "/",
     siteName: "CineOrbit",
+    locale: "en_US",
     type: "website",
     images: [
       {
         url: "/og.png",
         width: 800,
-        height: 420,
+        height: 418,
         alt: "CineOrbit — Find Movies, Anime & Dramas to Watch",
       },
     ],
@@ -39,6 +45,30 @@ export const metadata: Metadata = {
   },
 };
 
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  themeColor: "#070605",
+};
+
+const websiteJsonLd = {
+  "@context": "https://schema.org",
+  "@type": "WebSite",
+  name: "CineOrbit",
+  url: SITE_URL + "/",
+  description:
+    "Discover movies, anime and dramas — watch official trailers and find where to stream them legally.",
+  inLanguage: "en",
+  potentialAction: {
+    "@type": "SearchAction",
+    target: {
+      "@type": "EntryPoint",
+      urlTemplate: SITE_URL + "/search?q={search_term_string}",
+    },
+    "query-input": "required name=search_term_string",
+  },
+};
+
 export default function RootLayout({
   children,
 }: {
@@ -46,6 +76,24 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en">
+      <head>
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteJsonLd) }}
+        />
+        <Script
+          src="https://www.googletagmanager.com/gtag/js?id=G-WKRPG91Z7V"
+          strategy="afterInteractive"
+        />
+        <Script id="ga4-init" strategy="afterInteractive">
+          {`
+            window.dataLayer = window.dataLayer || [];
+            function gtag(){dataLayer.push(arguments);}
+            gtag('js', new Date());
+            gtag('config', 'G-WKRPG91Z7V');
+          `}
+        </Script>
+      </head>
       <body>
         <IntroSplash />
         <Header />
@@ -76,6 +124,13 @@ export default function RootLayout({
               </span>
             </div>
           </div>
+          <nav className="container footer-links" aria-label="Site pages">
+            <Link href="/about">About</Link>
+            <Link href="/blog">Journal</Link>
+            <Link href="/contact">Contact</Link>
+            <Link href="/privacy">Privacy Policy</Link>
+            <Link href="/terms">Terms of Use</Link>
+          </nav>
         </footer>
       </body>
     </html>
